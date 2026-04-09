@@ -7,12 +7,18 @@ class LibraryItemTile extends StatelessWidget {
     required this.data,
     required this.isPlaying,
     required this.onTap,
+    required this.onLike,
   });
 
   final LibraryItemData data;
   final bool isPlaying;
   final VoidCallback onTap;
+  final VoidCallback onLike;
 
+  String get _likesLabel {
+    final int count = data.song.likes;
+    return count == 1 ? '1 like' : '$count likes';
+  }
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -37,9 +43,23 @@ class LibraryItemTile extends StatelessWidget {
           leading: CircleAvatar(
             backgroundImage: NetworkImage(data.song.imageUrl.toString()),
           ),
-          trailing: Text(
-            isPlaying ? "Playing" : "",
-            style: TextStyle(color: Colors.amber),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isPlaying)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: Text('Playing', style: TextStyle(color: Colors.amber)),
+                ),
+              GestureDetector(
+                onTap: onLike,
+                child: Icon(
+                  data.song.likes > 0 ? Icons.favorite : Icons.favorite_border,
+                  color: Colors.red,
+                  size: 24,
+                ),
+              ),
+            ],
           ),
         ),
       ),

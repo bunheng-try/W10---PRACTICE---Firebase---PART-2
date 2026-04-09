@@ -7,10 +7,13 @@ import '../../dtos/song_dto.dart';
 import 'song_repository.dart';
 
 class SongRepositoryFirebase extends SongRepository {
-  final Uri songsUri = Uri.https(
-    'test-a2a77-default-rtdb.asia-southeast1.firebasedatabase.app',
-    '/songs.json',
-  );
+  static const String _host =
+      'w10-practice-firebase2-77a96-default-rtdb.firebaseio.com';
+  final Uri songsUri = Uri.https(_host, '/songs.json');
+  Uri _songUri(String songId) => Uri.https(_host, '/songs/$songId.json');
+
+  Uri _songLikesUri(String songId) =>
+      Uri.https(_host, '/songs/$songId/likes.json');
 
   @override
   Future<List<Song>> fetchSongs() async {
@@ -32,5 +35,29 @@ class SongRepositoryFirebase extends SongRepository {
   }
 
   @override
-  Future<Song?> fetchSongById(String id) async {}
+  Future<Song?> fetchSongById(String id) async {
+    final http.Response response = await http.get(_songUri(id));
+    if (response.statusCode == 200) {
+      Map<String, dynamic> songJson = json.decode(response.body);
+      return SongDto.fromJson(id, songJson);
+    } else {
+      throw Exception('Failed to fetch song $id');
+    }
+  }
+
+  @override
+  Future<Song> likeSong(String songId, int currentLikes) async {
+    final int newLikes = currentLikes + 1;
+    final http.Response response = await http.put(
+      _songLikesUri(songId),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode(newLikes),
+    );
+    if (response.statusCode == 200) {
+      final Song? updatedSong = await fetchSongById(songId);
+      if (updatedSong != null) return updatedSong;
+    }
+    throw Exception('Failed to like song $songId');
+  }
+  
 }
